@@ -34,7 +34,7 @@ namespace KeePassWinHello
                 for (int i = 0; i < MaxChecks && !_stopped; ++i)
                 {
                     var dialog = Win32Window.Find(DialogClass, null);
-                    if (dialog != null && !_stopped)
+                    if (dialog != null)
                         dialog.TakeForegroundFromCurrentProcess();
                     Thread.Sleep(CheckIntervalMs);
                 }
