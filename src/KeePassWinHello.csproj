@@ -85,6 +85,7 @@
     </Compile>
     <Compile Include="Settings\Settings.cs" />
     <Compile Include="AuthProviders\WinHelloProvider.cs" />
+    <Compile Include="AuthProviders\HelloDialogForeground.cs" />
     <Compile Include="KeePassWinHelloExt.cs" />
     <Compile Include="AuthProviders\XorProvider.cs" />
     <Compile Include="Utilities\Win32Window.cs" />

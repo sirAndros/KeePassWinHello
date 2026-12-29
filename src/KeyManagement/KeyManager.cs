@@ -25,6 +25,7 @@ namespace KeePassWinHello
         private readonly UIContextManager _uiContextManager;
 
         private const int NoChanges = -777;
+        private const int PromptSettleTimeMs = 200;
         private int _masterKeyTries = NoChanges;
         private IDisposable _warningSuppresser;
 
@@ -71,7 +72,8 @@ namespace KeePassWinHello
             {
                 StopMonitorWarning();
                 RestoreSecureDesktopSettings();
-                Unlock(keyPromptForm, dbPath);
+                if (IsKeyForDataBaseExist(dbPath))
+                    UnlockWhenPromptIsReady(keyPromptForm, dbPath);
             }
         }
 
@@ -142,6 +144,40 @@ namespace KeePassWinHello
         {
             using (_warningSuppresser)
                 _warningSuppresser = null;
+        }
+
+        /// <summary>
+        /// The key prompt is still being loaded at this point: it is invisible and the main window may be starting or
+        /// being restored. Windows Hello started right now competes with those windows for the foreground and does not
+        /// accept biometrics reliably. So wait until the key prompt is shown and the activation has settled.
+        /// </summary>
+        private void UnlockWhenPromptIsReady(KeyPromptForm keyPromptForm, string dbPath)
+        {
+            var timer = new System.Windows.Forms.Timer { Interval = PromptSettleTimeMs };
+
+            keyPromptForm.Shown += (sender, e) =>
+            {
+                keyPromptForm.Activate();
+                timer.Start();
+            };
+            keyPromptForm.FormClosed += (sender, e) => timer.Dispose();
+
+            timer.Tick += (sender, e) =>
+            {
+                timer.Stop();
+                if (keyPromptForm.IsDisposed || !keyPromptForm.Visible || keyPromptForm.DialogResult != DialogResult.None)
+                    return;
+
+                try
+                {
+                    using (_uiContextManager.PushContext("Unlocking a database", keyPromptForm))
+                        Unlock(keyPromptForm, dbPath);
+                }
+                catch (Exception ex)
+                {
+                    _uiContextManager.CurrentContext.ShowError(ex);
+                }
+            };
         }
 
         private void Unlock(KeyPromptForm keyPromptForm, string dbPath)

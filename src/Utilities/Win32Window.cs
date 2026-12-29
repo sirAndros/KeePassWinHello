@@ -120,6 +120,22 @@ namespace KeePassWinHello
             return Handle == WinAPI.GetForegroundWindow().Value;
         }
 
+        /// <summary>
+        /// Moves the foreground to this window, but only if it is currently held by the current process.
+        /// Never takes the foreground away from other applications.
+        /// </summary>
+        public void TakeForegroundFromCurrentProcess()
+        {
+            var foreground = WinAPI.GetForegroundWindow().Value;
+            if (foreground == Handle || foreground == IntPtr.Zero)
+                return;
+
+            uint pid;
+            WinAPI.GetWindowThreadProcessId(foreground, out pid);
+            if (pid == WinAPI.GetCurrentProcessId())
+                WinAPI.SetForegroundWindow(Handle);
+        }
+
         public void EnsureForeground()
         {
             EnsureForeground(IntPtr.Zero);
@@ -224,6 +240,12 @@ namespace KeePassWinHello
 
             [DllImport(User32, SetLastError = true)]
             public static extern HWND GetForegroundWindow();
+
+            [DllImport(User32)]
+            public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+            [DllImport("kernel32.dll")]
+            public static extern uint GetCurrentProcessId();
 
             [DllImport(User32, SetLastError = true)]
             public static extern BOOL AllowSetForegroundWindow(Int32 pid);
